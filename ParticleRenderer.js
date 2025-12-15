@@ -3,10 +3,16 @@ class ParticleRenderer
     constructor(gl, maxParticles)
     {
         this.gl = gl;
-        this.program = createParticleShaderProgram(gl);
+        this.shaderProgram = createParticleShaderProgram(gl);
+        this.vao = null;
+        this.quadBuffer = null;
+        this.instanceBuffer = null;
+        this.quadUVBuffer = null;
 
         this.instanceData = new Float32Array(maxParticles * 10);
         this.stride = 10 * 4;
+
+        this.texture = loadGLTexture("water.jpg");
 
         this.createVAO(maxParticles);
     }
@@ -21,6 +27,13 @@ class ParticleRenderer
         const quad = new Float32Array([
             -0.5, -0.5, 0.5, -0.5,
             -0.5, 0.5, 0.5, 0.5
+        ]);
+
+        const quadUVs = new Float32Array([
+            0.0, 0.0,
+            1.0, 0.0,
+            0.0, 1.0,
+            1.0, 1.0
         ]);
 
         this.quadBuffer = gl.createBuffer();
@@ -54,6 +67,13 @@ class ParticleRenderer
         gl.vertexAttribPointer(4, 1, gl.FLOAT, false, this.stride, 8 * 4);
         gl.vertexAttribDivisor(4, 1);
 
+        this.quadUVBuffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.quadUVBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER, quadUVs, gl.STATIC_DRAW);
+
+        gl.enableVertexAttribArray(5);
+        gl.vertexAttribPointer(5, 2, gl.FLOAT, false, 0, 0);
+
         gl.bindVertexArray(null);
     }
 
@@ -70,22 +90,28 @@ class ParticleRenderer
             }
 
             const i = count * 10;
-            this.instanceData[i] = particle.position[0];
-            this.instanceData[i + 1] = particle.position[1];
-            this.instanceData[i + 2] = particle.position[2];
-            this.instanceBuffer[i + 3] = particle.scale;
-            this.instanceData.set(particle.color, i + 4);
-            this.instanceBuffer[i + 8] = particle.rotation;
+            this.instanceData[i] = particle.position[0]; // 1 
+            this.instanceData[i + 1] = particle.position[1]; // 2
+            this.instanceData[i + 2] = particle.position[2]; // 3
+            this.instanceData[i + 3] = particle.scale; // 4
+            this.instanceData.set(particle.color, i + 4); // 5 to 8
+            this.instanceData[i + 8] = particle.rotation; // 9
 
             count++;
         }
 
-        gl.useProgram(this.program);
+        gl.useProgram(this.shaderProgram);
         gl.uniformMatrix4fv(
-            gl.getUniformLocation(this.program, "u_viewProj"),
+            gl.getUniformLocation(this.shaderProgram, "uViewProj"),
             false,
             viewProjectionMatrix
         );
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, this.texture);
+
+        let textureUniform = gl.getUniformLocation(this.shaderProgram, "uTexture");
+        gl.uniform1i(textureUniform, 0);
 
         gl.bindBuffer(gl.ARRAY_BUFFER, this.instanceBuffer);
         gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.instanceData);

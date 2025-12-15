@@ -8,7 +8,7 @@ class ParticleSystem
 
     update(dt)
     {
-        this.emitter.emit(5);
+        this.emitter.emit(100);
         this.emitter.update(dt);
     }
 

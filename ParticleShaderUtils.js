@@ -1,41 +1,52 @@
 function createParticleShaderProgram(gl) 
 {
+    // Vertex Shader Source
     const vertexShaderSource = 
     `#version 300 es
-    layout(location = 0) in vec2 a_quad;
-    layout(location = 1) in vec3 a_position;
-    layout(location = 2) in float a_scale;
-    layout(location = 3) in vec4 a_color;
-    layout(location = 4) in float a_rotation;
+    in vec2 aQuad;
+    in vec3 aPosition;
+    in float aScale;
+    in vec4 aColor;
+    in float aRotation;
+    in vec2 aTexCoord;
 
-    uniform mat4 u_viewProj;
+    uniform mat4 uViewProj;
 
-    out vec4 v_color;
+    out vec4 outColor;
+    out vec2 outTexCoord;
 
     void main() 
     {
-        float c = cos(a_rotation);
-        float s = sin(a_rotation);
+        float c = cos(aRotation);
+        float s = sin(aRotation);
         mat2 rot = mat2(c, -s, s, c);
 
-        vec2 local = rot * a_quad * a_scale;
-        vec3 worldPos = a_position + vec3(local, 0.0);
+        vec2 local = rot * aQuad * aScale;
+        vec3 worldPos = aPosition + vec3(local, 0.0);
 
-        v_color = a_color;
-        gl_Position = u_viewProj * vec4(worldPos, 1.0);
+        outColor = aColor;
+        outTexCoord = aTexCoord;
+
+        gl_Position = uViewProj * vec4(worldPos, 1.0);
     }
     `;
 
-    // ---------- Fragment Shader Source ----------
-    const fragmentShaderSource = `#version 300 es
+    // Fragment Shader Source
+    const fragmentShaderSource = 
+    `#version 300 es
     precision highp float;
 
-    in vec4 v_color;
-    out vec4 outColor;
+    in vec4 outColor;
+    in vec2 outTexCoord;
+
+    uniform sampler2D uTexture; 
+
+    out vec4 fragColor;
 
     void main() 
     {
-        outColor = v_color;
+        vec4 texColor = texture(uTexture, outTexCoord);
+        fragColor = texColor * outColor;
     }
     `;
 
@@ -60,33 +71,44 @@ function createParticleShaderProgram(gl)
 
 function compileShader(gl, type, source) 
 {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
+    const shaderObject = gl.createShader(type);
+    gl.shaderSource(shaderObject, source);
+    gl.compileShader(shaderObject);
 
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) 
+    if (gl.getShaderParameter(shaderObject, gl.COMPILE_STATUS) == false) 
     {
-        console.error("Shader compile error:", gl.getShaderInfoLog(shader));
-        gl.deleteShader(shader);
-        return null;
+        let error = gl.getShaderInfoLog(shaderObject);
+        if (error.length > 0)
+        {
+            alert(error);
+            gl.deleteShader(shaderObject);
+            shaderObject = null;
+            return null;
+        }
     }
 
-    return shader;
+    return shaderObject;
 }
 
-function linkProgram(gl, vertexShader, fragmentShader) 
+function linkProgram(gl, vertexShaderObject, fragmentShaderObject) 
 {
-    const program = gl.createProgram();
-    gl.attachShader(program, vertexShader);
-    gl.attachShader(program, fragmentShader);
-    gl.linkProgram(program);
+    const programObject = gl.createProgram();
+    gl.attachShader(programObject, vertexShaderObject);
+    gl.attachShader(programObject, fragmentShaderObject);
+    gl.linkProgram(programObject);
 
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) 
+    if (gl.getProgramParameter(programObject, gl.LINK_STATUS) == false) 
     {
-        console.error("Program link error:", gl.getProgramInfoLog(program));
-        gl.deleteProgram(program);
-        return null;
+        let error = gl.getProgramInfoLog(programObject);
+        if (error.length > 0)
+        {
+            alert(error);
+            gl.deleteProgram(programObject);
+            programObject = null;
+            return null;
+        }
+        
     }
 
-    return program;
+    return programObject;
 }

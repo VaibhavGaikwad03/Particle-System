@@ -40,23 +40,25 @@ class ParticleEmitter
 
                 const spawnPosition = this.computeSpawnPosition();
 
-                particle.position[0] = 0;
-                particle.position[1] = 0;
-                particle.position[2] = 0;
+                // particle.position[0] = 0;
+                // particle.position[1] = 0;
+                // particle.position[2] = 0;
+                particle.position = spawnPosition.slice();
 
-                particle.startVelocity = [(Math.random() - 0.5) * 4.0, Math.random() * 6.0, 0.0];
-                particle.endVelocity = [0.0, -1.0, 0.0];
+                particle.startVelocity = [(Math.random() - 0.5) * 1.0, Math.random() * 1.0, 0.0];
+                // particle.startVelocity = [0.0, 0.0, 0.0];
+                particle.endVelocity = [0.0, 1.1, 0.0];
 
                 particle.velocity = particle.startVelocity.slice();
 
                 particle.startOpacity = 1.0;
                 particle.endOpacity = 0.0;
 
-                particle.startScale = 0.3;
-                particle.startScale = 1.2;
+                particle.startScale = 0.01;
+                particle.endScale = 0.02;
                 particle.scale = particle.startScale;
 
-                particle.color = [1.0, 0.6, 0.1, particle.startOpacity];
+                particle.color = [1.0, 1.0, 1.0, particle.startOpacity];
                 particle.rotation = Math.random() * Math.PI * 2.0;
 
                 count = count - 1;
